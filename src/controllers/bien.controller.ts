@@ -5,7 +5,7 @@ import { getOwnerStats, getStatsVuesBien, getStatsVuesOwner, getAdminStatsVues, 
 import { jsonResponse } from "../utils/responseApi.js";
 import { saveDraftSchema } from "../validators/bien.validator.js";
 import { AppError } from "../utils/AppError.js";
-import * as PromotionService from "../services/promotion.service.js";
+import * as PremiumService from "../services/premium.service.js";
 
 // ─── Brouillon ────────────────────────────────────────────────────────────────
 
@@ -121,7 +121,7 @@ export const getDernieresAnnonces = async (req: Request, res: Response): Promise
   const limit = parseInt(req.query.limit as string) || 10;
   
   // D'abord récupérer les annonces mises en avant (via rotation intelligente)
-  const promotedResult = await PromotionService.getAnnoncesMiseEnAvant(4);
+  const promotedResult = await PremiumService.getAnnoncesMiseEnAvant(4);
   const promotedAnnonces = promotedResult.annonces;
   
   // Calculer combien d'annonces supplémentaires il faut récupérer

@@ -19,7 +19,4 @@ router.post("/:bienId/toggle", controllerWrapper(FavoriController.toggle));
 /** DELETE /api/public/favoris/:bienId */
 router.delete("/:bienId", controllerWrapper(FavoriController.remove));
 
-/** PATCH /api/public/favoris/:bienId/snapshot */
-router.patch("/:bienId/snapshot", controllerWrapper(FavoriController.syncSnapshot));
-
 export default router;

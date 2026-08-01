@@ -55,7 +55,7 @@ export const adminDeleteFormule = async (req: Request, res: Response): Promise<v
   res.status(StatusCodes.OK).json(jsonResponse({ status: "success", message: "Formule supprimée" }));
 };
 
-// ─── Initier le paiement et activer la mise en avant (simulation) ─────────────
+// ─── Vérifier la place puis payer et activer la mise en avant (simulation) ────
 
 export const payerEtActiverPremium = async (req: Request, res: Response): Promise<void> => {
   const proprietaireId = req.owner!.id;
@@ -131,7 +131,7 @@ export const getMoyensPaiement = async (_req: Request, res: Response): Promise<v
   );
 };
 
-// ─── Arrêter la mise en avant d'un bien ─────────────────────────────────────────
+// ─── Arrêter la mise en avant d'un bien (propriétaire) ──────────────────────────
 
 export const arreterPremium = async (req: Request, res: Response): Promise<void> => {
   const proprietaireId = req.owner!.id;
@@ -155,7 +155,20 @@ export const arreterPremium = async (req: Request, res: Response): Promise<void>
   }
 };
 
-// ─── Récupérer l'historique des mises en avant d'un bien ───────────────────────
+// ─── Statut de mise en avant d'un bien (propriétaire) ───────────────────────────
+
+export const getPromotionStatus = async (req: Request, res: Response): Promise<void> => {
+  const proprietaireId = req.owner!.id;
+  const bienId = req.params.id as string;
+
+  const status = await PremiumService.getPromotionStatus(bienId, proprietaireId);
+
+  res.status(StatusCodes.OK).json(
+    jsonResponse({ status: "success", message: "Statut de mise en avant récupéré", data: status })
+  );
+};
+
+// ─── Historique des mises en avant d'un bien (propriétaire) ────────────────────
 
 export const getHistoriqueBien = async (req: Request, res: Response): Promise<void> => {
   const proprietaireId = req.owner!.id;
@@ -179,32 +192,94 @@ export const getHistoriqueBien = async (req: Request, res: Response): Promise<vo
   }
 };
 
-// ─── Récupérer l'historique de tous les paiements premium du propriétaire ────────
+// ─── Historique de tous les paiements premium du propriétaire ──────────────────
 
 export const getHistoriquePaiements = async (req: Request, res: Response): Promise<void> => {
   const proprietaireId = req.owner!.id;
   const { page, limit } = req.query;
 
-  try {
-    const result = await PremiumService.getHistoriqueMisesEnAvantProprietaire(
-      proprietaireId,
-      {
-        page: page ? parseInt(page as string) : undefined,
-        limit: limit ? parseInt(limit as string) : undefined,
-      }
-    );
-
-    res.status(StatusCodes.OK).json(
-      jsonResponse({ status: "success", message: "Historique des paiements premium récupéré", data: result })
-    );
-  } catch (error) {
-    if (error instanceof AppError) {
-      res.status(error.statusCode).json(jsonResponse({ status: "fail", message: error.message }));
-      return;
+  const result = await PremiumService.getHistoriqueMisesEnAvantProprietaire(
+    proprietaireId,
+    {
+      page: page ? parseInt(page as string) : undefined,
+      limit: limit ? parseInt(limit as string) : undefined,
     }
-    console.error("[PREMIUM] Erreur lors de la récupération de l'historique:", error);
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(
-      jsonResponse({ status: "error", message: "Une erreur inattendue s'est produite" })
-    );
-  }
+  );
+
+  res.status(StatusCodes.OK).json(
+    jsonResponse({ status: "success", message: "Historique des paiements premium récupéré", data: result })
+  );
+};
+
+// ─── Annonces mises en avant pour la page d'accueil (public) ───────────────────
+
+export const getAnnoncesMiseEnAvant = async (req: Request, res: Response): Promise<void> => {
+  const limit = parseInt(req.query.limit as string) || 5;
+
+  const result = await PremiumService.getAnnoncesMiseEnAvant(limit);
+
+  res.status(StatusCodes.OK).json(
+    jsonResponse({
+      status: "success",
+      message: result.message,
+      data: { annonces: result.annonces, total: result.total, placesDisponibles: result.placesDisponibles },
+    })
+  );
+};
+
+// ─── État des places de mise en avant disponibles (public) ────────────────────
+
+export const getPlacesDisponibles = async (_req: Request, res: Response): Promise<void> => {
+  const result = await PremiumService.getPlacesDisponibles();
+
+  res.status(StatusCodes.OK).json(
+    jsonResponse({ status: "success", message: "État des places de mise en avant récupéré", data: result })
+  );
+};
+
+// ─── Admin : historique global des mises en avant ──────────────────────────────
+
+export const getAdminHistoriquePromotions = async (req: Request, res: Response): Promise<void> => {
+  const page = req.query.page ? parseInt(req.query.page as string) : 1;
+  const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+  const statut = req.query.statut as string | undefined;
+  const proprietaireId = req.query.proprietaireId as string | undefined;
+
+  const result = await PremiumService.adminGetHistorique({ page, limit, statut, proprietaireId });
+
+  res.status(StatusCodes.OK).json(
+    jsonResponse({ status: "success", message: "Historique des mises en avant récupéré", data: result })
+  );
+};
+
+// ─── Admin : statistiques globales des mises en avant ──────────────────────────
+
+export const getAdminStatsPromotions = async (_req: Request, res: Response): Promise<void> => {
+  const stats = await PremiumService.adminGetStats();
+
+  res.status(StatusCodes.OK).json(
+    jsonResponse({ status: "success", message: "Stats mises en avant récupérées", data: stats })
+  );
+};
+
+// ─── Admin : arrêter manuellement une mise en avant ────────────────────────────
+
+export const adminArreterPromotion = async (req: Request, res: Response): Promise<void> => {
+  const id = req.params["id"] as string;
+  const { motif } = req.body as { motif?: string };
+
+  const result = await PremiumService.adminArreterPromotion(id, motif as string);
+
+  res.status(StatusCodes.OK).json(
+    jsonResponse({ status: "success", message: result.message, data: result })
+  );
+};
+
+// ─── Admin : traiter les mises en avant expirées ───────────────────────────────
+
+export const adminTraiterExpires = async (_req: Request, res: Response): Promise<void> => {
+  const result = await PremiumService.traiterPromotionsExpirees();
+  res.status(StatusCodes.OK).json(
+    jsonResponse({ status: "success", message: `${result.traite} mise(s) en avant expirée(s) traitée(s)`, data: result })
+  );
 };

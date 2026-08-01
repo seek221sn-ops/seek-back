@@ -43,28 +43,14 @@ export const getFavoris = async (comptePublicId: string) => {
 
   return favoris.map((f) => {
     const bien = f.bien;
-    const prixChange =
-      f.prixSnapshot !== null && bien.prix !== null && bien.prix !== f.prixSnapshot;
-    const statutChange =
-      f.statutSnapshot !== null && bien.statutBien?.slug !== f.statutSnapshot;
     const bienSuppr = !bien.actif || bien.statutAnnonce !== "PUBLIE";
 
     return {
       id: f.id,
       bienId: f.bienId,
       createdAt: f.createdAt,
-      prixSnapshot: f.prixSnapshot,
-      statutSnapshot: f.statutSnapshot,
-      actifSnapshot: f.actifSnapshot,
       bien,
-      changements: {
-        prixChange,
-        nouveauPrix: prixChange ? bien.prix : null,
-        prixAncienSnapshot: prixChange ? f.prixSnapshot : null,
-        statutChange,
-        nouveauStatut: statutChange ? bien.statutBien?.slug : null,
-        bienSuppr,
-      },
+      bienSuppr,
     };
   });
 };
@@ -72,7 +58,7 @@ export const getFavoris = async (comptePublicId: string) => {
 export const addFavori = async (comptePublicId: string, bienId: string) => {
   const bien = await prisma.bien.findFirst({
     where: { id: bienId, actif: true, statutAnnonce: "PUBLIE" },
-    select: { id: true, prix: true, statutBien: { select: { slug: true } } },
+    select: { id: true },
   });
 
   if (!bien) {
@@ -87,13 +73,7 @@ export const addFavori = async (comptePublicId: string, bienId: string) => {
 
   await prisma.$transaction([
     prisma.favori.create({
-      data: {
-        comptePublicId,
-        bienId,
-        prixSnapshot: bien.prix ?? null,
-        statutSnapshot: bien.statutBien?.slug ?? null,
-        actifSnapshot: true,
-      },
+      data: { comptePublicId, bienId },
     }),
     prisma.bien.update({
       where: { id: bienId },
@@ -140,24 +120,6 @@ export const removeFavori = async (comptePublicId: string, bienId: string) => {
       data: { nbFavoris: { decrement: 1 } },
     }),
   ]);
-};
-
-export const updateSnapshot = async (comptePublicId: string, bienId: string) => {
-  const bien = await prisma.bien.findFirst({
-    where: { id: bienId },
-    select: { prix: true, statutBien: { select: { slug: true } }, actif: true },
-  });
-
-  if (!bien) return;
-
-  await prisma.favori.update({
-    where: { comptePublicId_bienId: { comptePublicId, bienId } },
-    data: {
-      prixSnapshot: bien.prix ?? null,
-      statutSnapshot: bien.statutBien?.slug ?? null,
-      actifSnapshot: bien.actif,
-    },
-  });
 };
 
 export const getFavoriIds = async (comptePublicId: string): Promise<string[]> => {

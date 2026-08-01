@@ -36,11 +36,3 @@ export const remove = async (req: Request, res: Response) => {
   await FavoriService.removeFavori(comptePublicId, bienId);
   res.status(StatusCodes.NO_CONTENT).end();
 };
-
-// PATCH /api/public/favoris/:bienId/snapshot
-export const syncSnapshot = async (req: Request, res: Response) => {
-  const comptePublicId = req.comptePublic!.id;
-  const bienId = req.params["bienId"] as string;
-  await FavoriService.updateSnapshot(comptePublicId, bienId);
-  res.json(jsonResponse({ status: "success", message: "Snapshot mis à jour", data: null }));
-};

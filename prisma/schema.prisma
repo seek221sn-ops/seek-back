@@ -297,9 +297,6 @@ model Favori {
   id             String       @id @default(uuid())
   comptePublicId String
   bienId         String
-  prixSnapshot   Float?
-  statutSnapshot String?
-  actifSnapshot  Boolean      @default(true)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   bien           Bien         @relation(fields: [bienId], references: [id], onDelete: Cascade)

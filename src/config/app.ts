@@ -32,7 +32,6 @@ import locataireAuthRouter from "../routes/locataireAuth.routes.js";
 import modeleContratRouter from "../routes/modeleContrat.routes.js";
 import temoignageRouter from "../routes/temoignage.routes.js";
 import alerteRouter from "../routes/alerte.routes.js";
-import promotionRouter from "../routes/promotion.routes.js";
 import premiumRouter from "../routes/premium.routes.js";
 import transactionRouter from "../routes/transaction.routes.js";
 import suspensionRouter from "../routes/suspension.routes.js";
@@ -217,10 +216,7 @@ app.use('/api/temoignages', temoignageRouter);
 // Alertes (public)
 app.use('/api/alertes', alerteRouter);
 
-// Promotion / Mise en avant des annonces
-app.use('/api/promotions', promotionRouter);
-
-// Premium / Mise en avant payante
+// Mise en avant des annonces (formules payantes, historique, page d'accueil)
 app.use('/api/premium', premiumRouter);
 
 // Transactions / Historique des paiements
