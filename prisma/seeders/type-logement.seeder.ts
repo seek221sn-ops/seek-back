@@ -63,6 +63,12 @@ const TYPES_LOGEMENT: readonly TypeLogementData[] = [
     image: 'https://images.unsplash.com/photo-1540518614846-7eded433c457?w=400&q=80&auto=format&fit=crop',
     ordre: 9,
   },
+  {
+    nom: 'Espace événementiel',
+    slug: 'espace-evenementiel',
+    image: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=400&q=80&auto=format&fit=crop',
+    ordre: 10,
+  },
 ];
 
 export class TypeLogementSeeder implements Seeder {

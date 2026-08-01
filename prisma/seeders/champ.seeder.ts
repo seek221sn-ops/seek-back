@@ -30,6 +30,22 @@ const CATEGORIES: readonly { nom: string; ordre: number; champs: ChampData[] }[]
       { nom: "Hauteur du mur de clôture", type: TypeChamp.SURFACE, unite: 'm', typeLogements: ['villa', 'maison'] },
     ],
   },
+  {
+    nom: 'Espace événementiel',
+    ordre: 3,
+    champs: [
+      { nom: 'Capacité', type: TypeChamp.NOMBRE, unite: 'personnes', typeLogements: ['espace-evenementiel'], obligatoire: true },
+      {
+        nom: "Type d'événements adaptés",
+        type: TypeChamp.SELECT,
+        options: ['Mariage', 'Séminaire / Conférence', 'Anniversaire', 'Concert / Spectacle', 'Autre'],
+        typeLogements: ['espace-evenementiel'],
+      },
+      { nom: 'Sonorisation incluse', type: TypeChamp.BOOLEEN, typeLogements: ['espace-evenementiel'] },
+      { nom: 'Traiteur / cuisine équipée', type: TypeChamp.BOOLEEN, typeLogements: ['espace-evenementiel'] },
+      { nom: 'Climatisation', type: TypeChamp.BOOLEEN, typeLogements: ['espace-evenementiel'] },
+    ],
+  },
 ];
 
 export class ChampSeeder implements Seeder {
