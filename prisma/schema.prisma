@@ -65,6 +65,8 @@ model TypeLogement {
   updatedAt DateTime            @updatedAt
   biens     Bien[]
   champs    TypeLogementChamp[]
+  equipements TypeLogementEquipement[]
+  meubles     TypeLogementMeuble[]
 
   @@index([slug])
 }
@@ -130,6 +132,7 @@ model Meuble {
   updatedAt   DateTime        @updatedAt
   biens       BienMeuble[]
   categorie   CategorieMeuble @relation(fields: [categorieId], references: [id])
+  typeLogements TypeLogementMeuble[]
 
   @@unique([nom, categorieId])
   @@index([categorieId])
@@ -144,9 +147,30 @@ model Equipement {
   updatedAt   DateTime            @updatedAt
   biens       BienEquipement[]
   categorie   CategorieEquipement @relation(fields: [categorieId], references: [id])
+  typeLogements TypeLogementEquipement[]
 
   @@unique([nom, categorieId])
   @@index([categorieId])
+}
+
+model TypeLogementEquipement {
+  typeLogementId String
+  equipementId   String
+  typeLogement   TypeLogement @relation(fields: [typeLogementId], references: [id], onDelete: Cascade)
+  equipement     Equipement   @relation(fields: [equipementId], references: [id], onDelete: Cascade)
+
+  @@unique([typeLogementId, equipementId])
+  @@index([typeLogementId])
+}
+
+model TypeLogementMeuble {
+  typeLogementId String
+  meubleId       String
+  typeLogement   TypeLogement @relation(fields: [typeLogementId], references: [id], onDelete: Cascade)
+  meuble         Meuble       @relation(fields: [meubleId], references: [id], onDelete: Cascade)
+
+  @@unique([typeLogementId, meubleId])
+  @@index([typeLogementId])
 }
 
 model FormulePremium {
@@ -1205,6 +1229,10 @@ model Champ {
   options      String[]
   categorieId  String
   actif        Boolean             @default(true)
+  /// Quand renseigné, relie ce Champ à une colonne statique de Bien (ex: "nbChambres", "surface")
+  /// au lieu de passer par BienChampValeur. Permet de piloter la visibilité par type de bien
+  /// des champs "cœur" du formulaire via le même système que les champs dynamiques.
+  cleSysteme   String?             @unique
   createdAt    DateTime            @default(now())
   updatedAt    DateTime            @updatedAt
   categorie    CategorieChamp      @relation(fields: [categorieId], references: [id])

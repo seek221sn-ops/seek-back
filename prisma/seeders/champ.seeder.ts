@@ -7,11 +7,40 @@ interface ChampData {
   type: TypeChamp;
   unite?: string;
   options?: string[];
-  typeLogements: string[];
+  /** Liste de slugs typeLogement, ou '*' pour "tous les types existants au moment du seed" */
+  typeLogements: string[] | '*';
   obligatoire?: boolean;
+  /**
+   * Quand renseigné, ce champ "système" pilote la visibilité par type de bien
+   * d'une colonne statique de Bien (nbChambres, surface, etc.) au lieu d'être
+   * stocké dans BienChampValeur. Voir AddBien.tsx / bienChampsAuthorization.service.ts.
+   */
+  cleSysteme?: string;
 }
 
 const CATEGORIES: readonly { nom: string; ordre: number; champs: ChampData[] }[] = [
+  {
+    // Champs "cœur" du formulaire, déjà existants en dur dans AddBien.tsx avant cette
+    // évolution. Rattachés à '*' (tous les types) au seed pour ne rien casser ; l'admin
+    // peut ensuite les désassocier par type depuis /admin/biens/types/:id/champs
+    // (ex: retirer Chambres/Salles de bain pour "Terrain").
+    nom: 'Caractéristiques principales',
+    ordre: 0,
+    champs: [
+      { nom: 'Surface', type: TypeChamp.SURFACE, unite: 'm²', typeLogements: '*', obligatoire: true, cleSysteme: 'surface' },
+      { nom: 'Étage', type: TypeChamp.NOMBRE, typeLogements: '*', cleSysteme: 'etage' },
+      { nom: 'Chambres', type: TypeChamp.NOMBRE, typeLogements: '*', cleSysteme: 'nbChambres' },
+      { nom: 'Cuisine(s)', type: TypeChamp.NOMBRE, typeLogements: '*', cleSysteme: 'nbCuisines' },
+      { nom: 'Salon(s)', type: TypeChamp.NOMBRE, typeLogements: '*', cleSysteme: 'nbSalons' },
+      { nom: 'Douche(s) / Salle(s) de bain', type: TypeChamp.NOMBRE, typeLogements: '*', cleSysteme: 'nbSdb' },
+      { nom: 'WC', type: TypeChamp.NOMBRE, typeLogements: '*', cleSysteme: 'nbWc' },
+      { nom: 'Meublé', type: TypeChamp.BOOLEEN, typeLogements: '*', cleSysteme: 'meuble' },
+      { nom: 'Parking', type: TypeChamp.BOOLEEN, typeLogements: '*', cleSysteme: 'parking' },
+      { nom: 'Ascenseur', type: TypeChamp.BOOLEEN, typeLogements: '*', cleSysteme: 'ascenseur' },
+      { nom: 'Fumeurs acceptés', type: TypeChamp.BOOLEEN, typeLogements: '*', cleSysteme: 'fumeurs' },
+      { nom: 'Animaux acceptés', type: TypeChamp.BOOLEEN, typeLogements: '*', cleSysteme: 'animaux' },
+    ],
+  },
   {
     nom: 'Caractéristiques générales',
     ordre: 1,
@@ -62,17 +91,22 @@ export class ChampSeeder implements Seeder {
       for (const champData of cat.champs) {
         const champ = await prisma.champ.upsert({
           where: { nom_categorieId: { nom: champData.nom, categorieId: categorie.id } },
-          update: { type: champData.type, unite: champData.unite, options: champData.options ?? [] },
+          update: { type: champData.type, unite: champData.unite, options: champData.options ?? [], cleSysteme: champData.cleSysteme ?? null },
           create: {
             nom: champData.nom,
             type: champData.type,
             unite: champData.unite,
             options: champData.options ?? [],
             categorieId: categorie.id,
+            cleSysteme: champData.cleSysteme ?? null,
           },
         });
 
-        for (const slug of champData.typeLogements) {
+        const slugs = champData.typeLogements === '*'
+          ? (await prisma.typeLogement.findMany({ select: { slug: true } })).map((t) => t.slug)
+          : champData.typeLogements;
+
+        for (const slug of slugs) {
           const typeLogement = await prisma.typeLogement.findUnique({ where: { slug } });
           if (!typeLogement) continue;
 

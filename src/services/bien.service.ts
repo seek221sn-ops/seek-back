@@ -2,6 +2,7 @@ import * as BienRepository from "../repositories/bien.repository.js";
 import type { BienWithRelations } from "../repositories/bien.repository.js";
 import * as TypeLogementChampRepository from "../repositories/typeLogementChamp.repository.js";
 import * as CloudinaryService from "./cloudinary.service.js";
+import { sanitizeBienChamps } from "./bienChampsAuthorization.service.js";
 import type { SaveDraftInput } from "../validators/bien.validator.js";
 import { AppError } from "../utils/AppError.js";
 import { StatusCodes } from "http-status-codes";
@@ -204,8 +205,13 @@ export const saveDraft = async (
       : [];
 
     const photos = [...(existingPhotos || []), ...newPhotoUrls];
+    // typeLogementId peut ne pas être renvoyé dans un patch partiel : on retombe
+    // sur celui déjà enregistré pour ne pas valider contre "aucun type".
+    const effectiveTypeLogementId = rest.typeLogementId !== undefined ? rest.typeLogementId : bien.typeLogementId;
+    const sanitizedChamps = await sanitizeBienChamps({ ...rest, typeLogementId: effectiveTypeLogementId });
     const data: BienRepository.BienData = {
       ...rest,
+      ...sanitizedChamps,
       proprietaireId,
       photos,
       videoUrl: videoUrl ?? null,
@@ -232,8 +238,10 @@ export const saveDraft = async (
     : [];
 
   const photos = [...existingPhotos, ...newPhotoUrls];
+  const sanitizedChamps = await sanitizeBienChamps(rest);
   const data: BienRepository.BienData = {
     ...rest,
+    ...sanitizedChamps,
     proprietaireId,
     photos,
     videoUrl: videoUrl ?? null,
@@ -280,6 +288,13 @@ export const soumettreAnnonce = async (bienId: string, proprietaireId: string) =
     const valeursParChamp = new Map(bien.champsValeurs?.map((cv) => [cv.champId, cv.valeur]) ?? []);
     for (const cfg of champsConfig) {
       if (!cfg.obligatoire) continue;
+      if (cfg.champ.cleSysteme) {
+        // Champ "système" : la valeur vit sur une colonne statique de Bien, pas dans champsValeurs.
+        const valeur = (bien as unknown as Record<string, unknown>)[cfg.champ.cleSysteme];
+        const isEmpty = valeur === null || valeur === undefined || valeur === "";
+        if (isEmpty) missing.push(cfg.champ.nom);
+        continue;
+      }
       const valeur = valeursParChamp.get(cfg.champId)?.trim();
       if (!valeur) missing.push(cfg.champ.nom);
     }

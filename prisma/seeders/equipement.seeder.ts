@@ -76,6 +76,7 @@ export class EquipementSeeder implements Seeder {
     const categories = await prisma.categorieEquipement.findMany();
     const categorieMap = new Map(categories.map(c => [c.nom, c.id]));
 
+    const equipementIds: string[] = [];
     for (const equipement of EQUIPEMENTS) {
       const categorieId = categorieMap.get(equipement.categorie);
       if (!categorieId) {
@@ -83,12 +84,27 @@ export class EquipementSeeder implements Seeder {
         continue;
       }
 
-      await prisma.equipement.upsert({
+      const created = await prisma.equipement.upsert({
         where:  { nom_categorieId: { nom: equipement.nom, categorieId } },
         update: { actif: true },
         create: { nom: equipement.nom, categorieId, actif: true },
       });
+      equipementIds.push(created.id);
       console.log(`  ✔ Équipement [${equipement.categorie}] : ${equipement.nom}`);
+    }
+
+    // Rattache chaque équipement à tous les types de logement existants, pour ne
+    // rien casser côté formulaire "Ajout de bien" : l'admin peut ensuite retirer
+    // ce qui ne s'applique pas à un type donné depuis /admin/biens/types/:id/champs.
+    const typeLogements = await prisma.typeLogement.findMany({ select: { id: true } });
+    for (const { id: typeLogementId } of typeLogements) {
+      for (const equipementId of equipementIds) {
+        await prisma.typeLogementEquipement.upsert({
+          where: { typeLogementId_equipementId: { typeLogementId, equipementId } },
+          update: {},
+          create: { typeLogementId, equipementId },
+        });
+      }
     }
   }
 }

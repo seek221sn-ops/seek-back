@@ -31,6 +31,16 @@ export const update = async (
 ) => {
   const existing = await Repo.findById(id);
   if (!existing) throw new AppError("Champ introuvable.", StatusCodes.NOT_FOUND);
+  // Un champ "système" (cleSysteme renseigné) est mappé en dur à une colonne
+  // statique de Bien (voir bienChampsAuthorization.service.ts) : changer son
+  // type casserait ce mapping. Le nom et l'association par type de bien
+  // restent modifiables normalement.
+  if (existing.cleSysteme && data.type !== undefined && data.type !== existing.type) {
+    throw new AppError(
+      `"${existing.nom}" est un champ système : son type ne peut pas être modifié.`,
+      StatusCodes.FORBIDDEN
+    );
+  }
   const nom = data.nom ?? existing.nom;
   const categorieId = data.categorieId ?? existing.categorieId;
   if (nom !== existing.nom || categorieId !== existing.categorieId) {
@@ -44,5 +54,11 @@ export const update = async (
 export const remove = async (id: string) => {
   const existing = await Repo.findById(id);
   if (!existing) throw new AppError("Champ introuvable.", StatusCodes.NOT_FOUND);
+  if (existing.cleSysteme) {
+    throw new AppError(
+      `"${existing.nom}" est un champ système et ne peut pas être supprimé.`,
+      StatusCodes.FORBIDDEN
+    );
+  }
   await Repo.remove(id);
 };
